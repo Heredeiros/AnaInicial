@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- ✅ MODO APP IPHONE -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0f172a">
+
+<title>Gestor Rutina Pro</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- ✅ Librería para Gráficas -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- ✅ FIX iPhone inputs -->
+<style>
+input { font-size:16px; }
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type=number] {
+  -moz-appearance: textfield;
+}
+</style>
+
+</head>
+<body class="bg-slate-900 text-white min-h-screen">
+
+<div class="max-w-7xl mx-auto p-4">
+
+<h1 class="text-3xl font-bold mb-4">🏋️ Gestor de Rutina Semanal</h1>
+
+<!-- ✅ BACKUP -->
+<div class="flex gap-2 mb-4">
+  <button onclick="exportData()" class="bg-green-600 px-3 py-2 rounded text-sm font-semibold">📤 Exportar Copia</button>
+  <button onclick="importData()" class="bg-blue-600 px-3 py-2 rounded text-sm font-semibold">📥 Importar Copia</button>
+</div>
+
+<p class="mb-4 text-slate-300">Incluye cronómetro manual, historial con orden invertido, guía de técnica detallada y control de medidas.</p>
+
+<!-- PÁGINA PRINCIPAL (MENÚ) -->
+<div id="mainPage">
+  <div id="menu" class="grid md:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+</div>
+
+<!-- VISTA DE RUTINAS -->
+<div id="routineView" class="hidden">
+<div class="flex gap-2 mb-3">
+  <button onclick="backHome()" class="bg-slate-700 px-3 py-2 rounded text-sm font-semibold">⬅ Volver</button>
+</div>
+
+<div class="flex flex-wrap gap-4 items-center mb-4 bg-slate-800 p-4 rounded">
+  <h2 id="title" class="text-2xl font-bold"></h2>
+  <button id="startTimerBtn" onclick="startTimerManual()" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1 rounded font-bold text-sm">▶️ Iniciar</button>
+  <div class="bg-slate-700 px-4 py-2 rounded font-mono text-xl font-bold">⏱️ <span id="timer">00:00:00</span></div>
+
+  <div class="flex-1">
+    <div class="bg-slate-700 h-4 rounded">
+      <div id="bar" class="bg-green-500 h-4 rounded" style="width:0%"></div>
+    </div>
+  </div>
+  <div id="pct" class="font-bold">0%</div>
+</div>
+
+<div id="exercises"></div>
+
+<!-- ✅ BOTÓN FINALIZAR SESIÓN -->
+<div class="mt-6 mb-8 text-center">
+  <button onclick="finishRoutine()" class="bg-green-600 hover:bg-green-500 text-white text-xl font-bold py-4 px-8 rounded-xl shadow-lg transition w-full md:w-auto">
+    🏁 Finalizar Sesión y Guardar
+  </button>
+</div>
+</div>
+
+<!-- VISTA DE MEDIDAS -->
+<div id="measuresView" class="hidden">
+  <button onclick="backHome()" class="bg-slate-700 px-3 py-2 rounded mb-4 text-sm font-semibold">⬅ Volver</button>
+  
+  <div class="grid lg:grid-cols-2 gap-6">
+    <!-- Formulario Nueva Medida -->
+    <div class="bg-slate-800 p-6 rounded-xl">
+      <h2 class="text-2xl font-bold mb-4 flex items-center gap-2">📏 Registrar Peso y Medidas (cm)</h2>
+      <div class="grid grid-cols-2 gap-4">
+        <!-- ✅ APARTADO PESO ADICIONADO -->
+        <div class="col-span-2 bg-slate-900 p-3 rounded-lg border border-slate-700 mb-2">
+          <label class="block text-amber-400 text-sm font-bold mb-1 text-center">Peso Corporal (kg)</label>
+          <input id="m_peso" class="w-full text-black p-2 rounded text-center font-extrabold text-lg bg-amber-100" type="number" step="0.01" inputmode="decimal" placeholder="0.00">
+        </div>
+        <div>
+          <label class="block text-slate-400 text-sm mb-1">Brazo</label>
+          <input id="m_brazo" class="w-full text-black p-2 rounded text-center font-bold" type="number" step="0.1" inputmode="decimal" placeholder="0.0">
+        </div>
+        <div>
+          <label class="block text-slate-400 text-sm mb-1">Pierna</label>
+          <input id="m_pierna" class="w-full text-black p-2 rounded text-center font-bold" type="number" step="0.1" inputmode="decimal" placeholder="0.0">
+        </div>
+        <div>
+          <label class="block text-slate-400 text-sm mb-1">Cintura</label>
+          <input id="m_cintura" class="w-full text-black p-2 rounded text-center font-bold" type="number" step="0.1" inputmode="decimal" placeholder="0.0">
+        </div>
+        <div>
+          <label class="block text-slate-400 text-sm mb-1">Estómago</label>
+          <input id="m_estomago" class="w-full text-black p-2 rounded text-center font-bold" type="number" step="0.1" inputmode="decimal" placeholder="0.0">
+        </div>
+        <div>
+          <label class="block text-slate-400 text-sm mb-1">Cadera</label>
+          <input id="m_cadera" class="w-full text-black p-2 rounded text-center font-bold" type="number" step="0.1" inputmode="decimal" placeholder="0.0">
+        </div>
+        <div>
+          <label class="block text-slate-400 text-sm mb-1">Pecho</label>
+          <input id="m_pecho" class="w-full text-black p-2 rounded text-center font-bold" type="number" step="0.1" inputmode="decimal" placeholder="0.0">
+        </div>
+        <!-- ✅ CAMPO GLÚTEO ADICIONADO -->
+        <div>
+          <label class="block text-slate-400 text-sm mb-1">Glúteo</label>
+          <input id="m_gluteo" class="w-full text-black p-2 rounded text-center font-bold" type="number" step="0.1" inputmode="decimal" placeholder="0.0">
+        </div>
+      </div>
+      <button onclick="saveMeasures()" class="w-full mt-6 bg-blue-600 hover:bg-blue-500 py-3 rounded-lg font-bold text-lg">💾 Guardar Registro</button>
+    </div>
+
+    <!-- Historial y Botón de Gráfica -->
+    <div class="bg-slate-800 p-6 rounded-xl flex flex-col justify-between">
+      <div>
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-2xl font-bold flex items-center gap-2">📈 Histórico & Gráficas</h2>
+          <button onclick="toggleMeasuresChart()" class="bg-purple-600 hover:bg-purple-500 px-3 py-1.5 rounded font-bold text-sm">📊 Ver/Ocultar Gráfica</button>
+        </div>
+        
+        <!-- Contenedor del Gráfico Dinámico -->
+        <div id="chartContainer" class="hidden bg-slate-950 p-2 rounded-lg mb-4">
+          <canvas id="measuresChart" class="w-full h-64"></canvas>
+        </div>
+
+        <div class="overflow-x-auto max-h-96 overflow-y-auto">
+          <table class="w-full text-sm text-left text-slate-300">
+            <thead class="text-xs uppercase bg-slate-700 text-slate-200 sticky top-0">
+              <tr>
+                <th class="px-2 py-2">Fecha</th>
+                <th class="px-1 py-2 text-center text-amber-400">Kg</th>
+                <th class="px-1 py-2 text-center">Br</th>
+                <th class="px-1 py-2 text-center">Pi</th>
+                <th class="px-1 py-2 text-center">Ci</th>
+                <th class="px-1 py-2 text-center">Es</th>
+                <th class="px-1 py-2 text-center">Ca</th>
+                <th class="px-1 py-2 text-center">Pe</th>
+                <th class="px-1 py-2 text-center text-orange-300">Gl</th>
+              </tr>
+            </thead>
+            <tbody id="measuresTableBody">
+              <!-- Rellenado dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PRINCIPAL -->
+<div id="modal" class="hidden fixed inset-0 bg-black/70 p-4 overflow-auto z-50 flex items-center justify-center">
+<div class="w-full max-w-4xl bg-slate-800 p-6 rounded-xl shadow-2xl relative">
+<div class="flex justify-between items-center border-b border-slate-700 pb-3">
+<h3 id="modalTitle" class="text-xl font-bold text-emerald-400"></h3>
+<button onclick="closeModal()" class="text-3xl font-bold leading-none hover:text-slate-400">&times;</button>
+</div>
+<div id="modalContent" class="mt-4 overflow-y-auto max-h-[75vh]"></div>
+</div>
+</div>
+
+</div>
+
+<script>
+
+// ✅ INSTANCIACIÓN DE BASE DE DATOS LOCAL SEGURA
+let store;
+try {
+  store = JSON.parse(localStorage.getItem("gymPro")) 
+    || {sessions:[],history:{},active:{}, measures:[]};
+  if(!store.measures) store.measures = [];
+} catch {
+  store = {sessions:[],history:{},active:{}, measures:[]};
+}
+
+// ✅ RUTINA NUEVA DE 3 DÍAS
+const routines={
+"DÍA 1":[
+  ["A1. Curl de bíceps con mancuernas (Brazos)",3,"al fallo (10-12 reps aprox.)"],
+  ["A2. Sentadilla Goblet con mancuerna (Glúteo/Pierna)",3,"12 reps. (Descanso de 45s entre A1 y A2)"],
+  ["B1. Press francés con mancuernas tumbada en banco (Brazos/Tríceps)",3,"al fallo (10-12 reps aprox.)"],
+  ["B2. Elevaciones de piernas tumbada boca arriba (Abdomen)",3,"al fallo. (Descanso de 45s entre B1 y B2)"]
+],
+"DÍA 2":[
+  ["A1. Peso Muerto Rumano con mancuernas (Glúteo/Isquios)",3,"12 reps."],
+  ["A2. Martillo de bíceps con mancuernas (Brazos/Braquial)",3,"al fallo (10-12 reps aprox. / Descanso de 45s entre A1 y A2)"],
+  ["B1. Patada de tríceps con mancuerna en banco (Brazos)",3,"al fallo por brazo (10-12 reps aprox.)"],
+  ["B2. Plancha sobre antebrazos en almohada foam (Abdomen)",3,"al fallo de tiempo. (Descanso de 45s entre B1 y B2)"]
+],
+"DÍA 3":[
+  ["A1. Hip Thrust con mancuerna en banco - Manos cruzadas en el pecho (Glúteo)",3,"15 reps."],
+  ["A2. Press Militar sentada con mancuernas (Brazos/Hombros)",3,"al fallo (10-12 reps aprox. / Descanso de 45s entre A1 y A2)"],
+  ["B1. Extensión de tríceps con mancuerna tras nuca sentada (Brazos)",3,"al fallo (10-12 reps aprox.)"],
+  ["B2. \"Bicho muerto\" (Dead bug) boca arriba sin material (Abdomen)",3,"15 reps lentas por lado. (Descanso de 45s entre B1 y B2)"]
+]
+};
+
+const desc={
+  "A1. Curl de bíceps con mancuernas (Brazos)": "Póngase de pie con la columna erguida. Sostenga una mancuerna en cada mano colgando a los costados con agarre neutro. Flexione los codos hacia arriba de forma fluida; durante la subida rote las muñecas hacia afuera (supinación) de modo que las palmas miren hacia sus hombros en el punto máximo. Apriete el bíceps y descienda de forma controlada invirtiendo la rotación.",
+  "A2. Sentadilla Goblet con mancuerna (Glúteo/Pierna)": "Párate con los pies un poco más abiertos que el ancho de los hombros y las puntas hacia afuera. Sostén una mancuerna pesada verticalmente con ambas manos pegada firmemente al pecho, codos cerrados apuntando al suelo. Baja empujando la cadera hacia atrás y doblando rodillas de forma simultánea manteniendo el torso erguido. Rompe la inercia empujando con toda la planta del pie.",
+  "B1. Press francés con mancuernas tumbada en banco (Brazos/Tríceps)": "Túmbate boca arriba en el banco con los pies firmes en el suelo. Eleva los brazos verticalmente sosteniendo una mancuerna en cada mano con agarre neutro (palmas mirándose). Fija los codos en esa posición y flexiónalos de manera controlada bajando las mancuernas hacia los lados de tu cabeza. Extiende los brazos usando la fuerza del tríceps sin bloquear bruscamente arriba.",
+  "B2. Elevaciones de piernas tumbada boca arriba (Abdomen)": "Acuéstate boca arriba sobre una esterilla con las manos a los lados del cuerpo o debajo de los glúteos para proteger la zona lumbar. Manteniendo las piernas estiradas o con una flexión muy leve, elévalas verticalmente hacia el techo de forma controlada activando el abdomen. Desciende despacio reteniendo la bajada sin despegar la espalda del suelo y sin tocar el piso al bajar.",
+  "A1. Peso Muerto Rumano con mancuernas (Glúteo/Isquios)": "Párate erguida sosteniendo una mancuerna en cada mano frente a los muslos. Pies al ancho de caderas y rodillas desbloqueadas (apenas flexionadas). Inicia el ejercicio empujando la cadera estrictamente hacia atrás como si quisieras tocar la pared trasera. Deja que las mancuernas desciendan rozando tus piernas manteniendo la espalda perfectamente recta. Siente el estiramiento en los femorales y regresa contrayendo glúteos.",
+  "A2. Martillo de bíceps con mancuernas (Brazos/Braquial)": "Párate con el cuerpo erguido y las manos a los costados. Sostén las mancuernas en agarre neutro (las palmas se miran entre sí). Flexiona los codos manteniendo la posición neutra de las muñecas durante todo el recorrido (como si sujetaras un martillo), sin balancear el torso. Sube hasta el punto máximo de contracción y baja controlando el peso de forma excéntrica.",
+  "B1. Patada de tríceps con mancuerna en banco (Brazos)": "Apoya la rodilla y la mano del mismo lado sobre el banco plano, manteniendo la espalda recta y el torso paralelo al suelo. Con la otra mano, sujeta la mancuerna elevando el codo hacia atrás para alinear el brazo con tu torso. Manteniendo el codo completamente fijo en el espacio, extiende el antebrazo hacia atrás contrayendo el tríceps. Regresa a 90 grados de forma lenta.",
+  "B2. Plancha sobre antebrazos en almohada foam (Abdomen)": "Adopta la postura de plancha frontal colocando ambos antebrazos sobre la almohada de foam (esto añade inestabilidad y mayor reclutamiento). Apoya las puntas de los pies, contrae fuertemente los cuádriceps, glúteos y el core. Mantén una línea perfectamente recta desde la cabeza a los talones, reteniendo de forma estática la posición manteniendo la tensión máxima.",
+  "A1. Hip Thrust con mancuerna en banco - Manos cruzadas en el pecho (Glúteo)": "Apoya la parte inferior de tus escápulas contra el borde del banco. Coloca una mancuerna pesada sobre tu pelvis y cruza tus manos sobre el pecho sujetando la carga si es necesario para estabilizarla. Pies firmes en el suelo alineados a 90 grados al subir. Empuja a través de los talones elevando la cadera hacia el techo. Aprieta fuertemente los glúteos arriba por un segundo mirando al frente y baja controlado.",
+  "A2. Press Militar sentada con mancuernas (Brazos/Hombros)": "Siéntate en un banco con el respaldo erguido. Eleva las mancuernas a la altura de tus hombros con agarre prono (palmas al frente). Manteniendo el abdomen apretado y la espalda firme en el respaldo, empuja el peso verticalmente hacia arriba trazando un arco ligero hasta estirar los brazos sobre tu cabeza. Baja controladamente hasta que las mancuernas rocen la altura de las orejas.",
+  "B1. Extensión de tríceps con mancuerna tras nuca sentada (Brazos)": "Siéntate con la espalda bien recta. Sostén una mancuerna verticalmente con una o ambas manos por detrás y por encima de tu cabeza. Mantén los codos cerrados apuntando hacia adelante y lo más cerca posible de tus orejas. Flexiona los codos dejando caer el peso de forma profunda por detrás de la nuca para estirar el tríceps, y vuelve a extender el brazo verticalmente de forma concentrada.",
+  "B2. \"Bicho muerto\" (Dead bug) boca arriba sin material (Abdomen)": "Túmbate boca arriba, eleva las piernas a 90 grados (rodillas dobladas) y extiende los brazos rectos apuntando al techo. Manteniendo la zona lumbar totalmente pegada al suelo, extiende una pierna hacia adelante casi rozando el suelo a la vez que llevas el brazo opuesto hacia atrás por encima de tu cabeza. Hazlo de forma muy lenta, regresa al centro y repite con el otro lado."
+};
+
+let current=null,startTime=null,timerInt=null,timerRunning=false;
+let myChartInstance = null; 
+
+const menu=document.getElementById("menu");
+
+Object.keys(routines).forEach(r=>{
+  menu.innerHTML+=`<button class="bg-slate-800 p-4 rounded hover:bg-slate-700 font-bold border border-slate-700" onclick="openRoutine('${r}')">📅 ${r}</button>`;
+});
+menu.innerHTML+=`<button class="bg-gradient-to-br from-indigo-900 to-slate-800 p-4 rounded hover:from-indigo-800 text-amber-400 font-bold border border-indigo-700 md:col-span-2 lg:col-span-4" onclick="openMeasures()">📏 Medidas Corporales</button>`;
+
+function openRoutine(r){
+current=r;
+document.getElementById("mainPage").classList.add("hidden");
+document.getElementById("routineView").classList.remove("hidden");
+document.getElementById("title").textContent="Rutina - "+r;
+
+// ✅ Cajas vacías siempre al iniciar una sesión
+routines[current].forEach((e, idx) => {
+  for(let i=1; i<=e[1]; i++) {
+    delete store.active[`${current}_${idx}_${i}`];
+  }
+});
+persist();
+
+clearInterval(timerInt);
+timerRunning = false;
+startTime = null;
+document.getElementById("timer").textContent = "00:00:00";
+document.getElementById("startTimerBtn").classList.remove("hidden");
+render();
+}
+
+function startTimerManual() {
+  if (timerRunning) return;
+  startTime = Date.now();
+  timerInt = setInterval(updateTimer, 1000);
+  timerRunning = true;
+  document.getElementById("startTimerBtn").classList.add("hidden");
+}
+
+function updateTimer(){
+if(!startTime) return;
+let s=Math.floor((Date.now()-startTime)/1000);
+let h=String(Math.floor(s/3600)).padStart(2,'0');
+let m=String(Math.floor((s%3600)/60)).padStart(2,'0');
+let ss=String(s%60).padStart(2,'0');
+document.getElementById("timer").textContent=`${h}:${m}:${ss}`;
+}
+
+function render(){
+const ex=document.getElementById("exercises");
+ex.innerHTML="";
+let total=0,done=0;
+
+routines[current].forEach((e,idx)=>{
+let html=`<div class="bg-slate-800 p-4 rounded mb-4">
+<div class="flex justify-between items-center mb-2">
+  <div class="flex items-center gap-2">
+    <h3 class="font-bold text-lg text-emerald-400">${e[0]}</h3>
+    <button onclick="showInfoModal('${e[0]}')" class="text-blue-400 hover:text-blue-300 bg-slate-900/60 font-serif font-bold text-sm w-6 h-6 rounded-full flex items-center justify-center border border-blue-500/30 shadow" title="Ver guía de ejecución técnica">ⓘ</button>
+  </div>
+  <button class="bg-indigo-600 px-2 py-1 rounded text-xs font-semibold" onclick="showHistory('${e[0]}')">📈 Histórico</button>
+</div>
+<p class="mb-3 text-sm text-slate-300">🎯 ${e[1]} series · ${e[2]}</p>`;
+
+for(let i=1;i<=e[1];i++){
+total++;
+let key=`${current}_${idx}_${i}`;
+let data=store.active[key]||{reps:"",weight:""};
+
+if(data.reps && data.weight) done++;
+
+html+=`<div class="grid grid-cols-4 gap-2 mb-2 items-center text-sm">
+<div>Serie ${i}</div>
+<input class="text-black p-1 rounded text-center font-semibold" type="number" inputmode="numeric" value="${data.reps}" placeholder="Reps" onchange="saveSet('${key}','reps',this.value)">
+<input class="text-black p-1 rounded text-center font-semibold" type="number" inputmode="decimal" step="any" value="${data.weight}" placeholder="Peso (kg)" onchange="saveSet('${key}','weight',this.value)">
+<div class="text-center">${data.reps&&data.weight?'✅':'⏳'}</div>
+</div>`;
+}
+
+html+="</div>";
+ex.innerHTML+=html;
+});
+
+let pct=Math.round(done*100/total)||0;
+document.getElementById("bar").style.width=pct+"%";
+document.getElementById("pct").textContent=pct+"%";
+}
+
+function saveSet(k,f,v){
+if(!store.active[k]) store.active[k]={};
+store.active[k][f]=v;
+persist();
+render();
+}
+
+function finishRoutine(){
+clearInterval(timerInt);
+let duration=document.getElementById("timer").textContent;
+let date=new Date().toLocaleString();
+
+routines[current].forEach((e,idx)=>{
+let entry={date,routine:current,duration,sets:[]};
+
+for(let i=1;i<=e[1];i++){
+let d=store.active[`${current}_${idx}_${i}`]||{};
+entry.sets.push({serie:i,reps:d.reps||"",weight:d.weight||""});
+}
+
+if(!store.history[e[0]]) store.history[e[0]]=[];
+store.history[e[0]].push(entry);
+});
+
+store.sessions.push({date,routine:current,duration});
+
+routines[current].forEach((e, idx) => {
+  for(let i=1; i<=e[1]; i++) {
+    delete store.active[`${current}_${idx}_${i}`];
+  }
+});
+
+persist();
+alert("🎉 Rutina completada y guardada. Tiempo total: "+duration);
+backHome();
+}
+
+function showHistory(ex){
+let h=store.history[ex]||[];
+document.getElementById("modalTitle").textContent = "Historial - " + ex;
+let out="";
+
+if(!h.length) out+="<p class='text-slate-400 p-2'>Sin historial guardado todavía.</p>";
+
+h.slice().reverse().forEach(s=>{
+out+=`<div class="border border-slate-600 bg-slate-900 p-3 mb-3 rounded-lg text-sm">
+<div class="grid grid-cols-2 gap-2 mb-2 text-slate-400">
+  <div><b>Fecha:</b> ${s.date}</div>
+  <div><b>Duración:</b> ${s.duration}</div>
+</div>
+<table class="w-full text-center mt-2">
+<tr class="bg-slate-700 text-slate-200 text-xs"><th>Serie</th><th>Reps</th><th>Peso</th></tr>
+${s.sets.map(x=>`<tr class="border-b border-slate-800"><td class="py-1 font-bold">Serie ${x.serie}</td><td>${x.reps || '-'}</td><td>${x.weight ? x.weight+' kg' : '-'}</td></tr>`).join("")}
+</table>
+</div>`;
+});
+
+document.getElementById("modalContent").innerHTML=out;
+document.getElementById("modal").classList.remove("hidden");
+}
+
+function showInfoModal(name) {
+  document.getElementById("modalTitle").textContent = "Guía de Ejecución: " + name;
+  let text = desc[name] || "Descripción técnica no disponible para este ejercicio.";
+  document.getElementById("modalContent").innerHTML = `
+    <div class="bg-slate-900 p-4 rounded-xl border border-blue-500/20 leading-relaxed text-slate-200">
+      <p class="text-base font-normal whitespace-pre-line">${text}</p>
+    </div>
+  `;
+  document.getElementById("modal").classList.remove("hidden");
+}
+
+function closeModal(){
+document.getElementById("modal").classList.add("hidden");
+}
+
+function persist(){
+localStorage.setItem("gymPro",JSON.stringify(store));
+}
+
+function backHome(){
+clearInterval(timerInt);
+timerRunning = false;
+document.getElementById("routineView").classList.add("hidden");
+document.getElementById("measuresView").classList.add("hidden");
+document.getElementById("mainPage").classList.remove("hidden");
+}
+
+// ================= SECCIÓN DE MEDIDAS CORPORALES =================
+
+function openMeasures(){
+  document.getElementById("mainPage").classList.add("hidden");
+  document.getElementById("measuresView").classList.remove("hidden");
+  document.getElementById("chartContainer").classList.add("hidden");
+  
+  // Limpiar inputs
+  document.getElementById("m_peso").value = "";
+  const fields = ['brazo', 'pierna', 'cintura', 'estomago', 'cadera', 'pecho', 'gluteo'];
+  fields.forEach(f => document.getElementById(`m_${f}`).value = "");
+  
+  renderMeasuresTable();
+}
+
+function saveMeasures() {
+  const fields = ['brazo', 'pierna', 'cintura', 'estomago', 'cadera', 'pecho', 'gluteo'];
+  let pesoVal = document.getElementById("m_peso").value;
+
+  let data = {
+    date: new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+    peso: pesoVal ? parseFloat(pesoVal) : 0
+  };
+  
+  let valid = pesoVal ? true : false;
+  fields.forEach(f => {
+    let val = document.getElementById(`m_${f}`).value;
+    if(val) valid = true;
+    data[f] = val ? parseFloat(val) : 0;
+  });
+  
+  if(!valid) {
+    alert("❌ Rellena el peso o al menos una medida corporal para registrar.");
+    return;
+  }
+  
+  store.measures.push(data);
+  persist();
+  alert("📏 Registro guardado exitosamente.");
+  openMeasures(); 
+}
+
+function renderMeasuresTable() {
+  const tbody = document.getElementById("measuresTableBody");
+  tbody.innerHTML = "";
+  
+  if(store.measures.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" class="text-center p-4 text-slate-500">Sin datos cargados.</td></tr>`;
+    return;
+  }
+  
+  store.measures.slice().reverse().forEach(m => {
+    tbody.innerHTML += `
+      <tr class="border-b border-slate-700 hover:bg-slate-750 text-xs">
+        <td class="px-1 py-2 text-slate-400 font-mono">${m.date}</td>
+        <td class="px-1 py-2 text-center font-extrabold text-amber-400 bg-amber-500/10">${m.peso || '-'}</td>
+        <td class="px-1 py-2 text-center font-semibold text-blue-400">${m.brazo || '-'}</td>
+        <td class="px-1 py-2 text-center font-semibold text-emerald-400">${m.pierna || '-'}</td>
+        <td class="px-1 py-2 text-center font-semibold text-orange-400">${m.cintura || '-'}</td>
+        <td class="px-1 py-2 text-center font-semibold text-red-400">${m.estomago || '-'}</td>
+        <td class="px-1 py-2 text-center font-semibold text-purple-400">${m.cadera || '-'}</td>
+        <td class="px-1 py-2 text-center font-semibold text-pink-400">${m.pecho || '-'}</td>
+        <td class="px-1 py-2 text-center font-semibold text-orange-300">${m.gluteo || '-'}</td>
+      </tr>
+    `;
+  });
+}
+
+function toggleMeasuresChart() {
+  const container = document.getElementById("chartContainer");
+  if(!container.classList.contains("hidden")) {
+    container.classList.add("hidden");
+    return;
+  }
+  
+  if(store.measures.length === 0) {
+    alert("Registra datos de evolución primero.");
+    return;
+  }
+  
+  container.classList.remove("hidden");
+  
+  const labels = store.measures.map(m => m.date.split(" ")[0]);
+  const pData = store.measures.map(m => m.peso || null);
+  const bData = store.measures.map(m => m.brazo || null);
+  const piData = store.measures.map(m => m.pierna || null);
+  const cData = store.measures.map(m => m.cintura || null);
+  const eData = store.measures.map(m => m.estomago || null);
+  const caData = store.measures.map(m => m.cadera || null);
+  const peData = store.measures.map(m => m.pecho || null);
+  const glData = store.measures.map(m => m.gluteo || null);
+
+  const ctx = document.getElementById('measuresChart').getContext('2d');
+  
+  if (myChartInstance) {
+    myChartInstance.destroy();
+  }
+
+  myChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [
+        { label: 'Peso (kg)', data: pData, borderColor: '#fbbf24', borderWidth: 2.5, tension: 0.15, spanGaps: true },
+        { label: 'Brazo', data: bData, borderColor: '#60a5fa', tension: 0.15, spanGaps: true },
+        { label: 'Pierna', data: piData, borderColor: '#34d399', tension: 0.15, spanGaps: true },
+        { label: 'Cintura', data: cData, borderColor: '#f97316', tension: 0.15, spanGaps: true },
+        { label: 'Estómago', data: eData, borderColor: '#f87171', tension: 0.15, spanGaps: true },
+        { label: 'Cadera', data: caData, borderColor: '#c084fc', tension: 0.15, spanGaps: true },
+        { label: 'Pecho', data: peData, borderColor: '#f472b6', tension: 0.15, spanGaps: true },
+        { label: 'Glúteo', data: glData, borderColor: '#fdba74', tension: 0.15, spanGaps: true }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#cbd5e1', boxWidth: 8, font: { size: 10 } } }
+      },
+      scales: {
+        x: { ticks: { color: '#94a3b8', font: { size: 9 } }, grid: { color: '#334155' } },
+        y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
+      }
+    }
+  });
+}
+
+// ================= BACKUP FUNCIONES =================
+function exportData(){
+  const blob = new Blob([JSON.stringify(store)], {type: "application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "gym_backup.json";
+  a.click();
+}
+
+function importData(){
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "application/json";
+
+  input.onchange = e => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try{
+        const data = JSON.parse(reader.result);
+        localStorage.setItem("gymPro", JSON.stringify(data));
+        alert("✅ Datos restaurados");
+        location.reload();
+      } catch {
+        alert("❌ Error en archivo");
+      }
+    };
+    reader.readAsText(e.target.files[0]);
+  };
+
+  input.click();
+}
+
+</script>
+</body>
+</html>
